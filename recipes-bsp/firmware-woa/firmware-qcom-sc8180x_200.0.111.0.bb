@@ -1,7 +1,5 @@
 DESCRIPTION = "Qualcomm Firmware for Compute SC8180X devices"
 
-LICENSE = "CLOSED"
-
 FW_QCOM_NAME = "sc8180x"
 WOA_SUBDIR = "8180_CLS"
 

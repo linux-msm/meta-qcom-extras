@@ -1,3 +1,5 @@
+require recipes-bsp/common/qualcomm-proprietary.inc
+
 DEPENDS += "cabextract-native"
 
 S = "${UNPACKDIR}"

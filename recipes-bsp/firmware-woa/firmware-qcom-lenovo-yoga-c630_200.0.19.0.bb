@@ -1,7 +1,5 @@
 DESCRIPTION = "Qualcomm Firmware for Lenovo Yoga C630 laptop"
 
-LICENSE = "CLOSED"
-
 FW_QCOM_SUBDIR = "sdm850/LENOVO/81JL"
 FW_QCOM_NAME = "lenovo-yoga-c630"
 WOA_SUBDIR = "Lenovo/YogaC630"

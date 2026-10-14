@@ -1,7 +1,5 @@
 DESCRIPTION = "Qualcomm Firmware for Lenovo Yoga C630 laptop"
 
-LICENSE = "CLOSED"
-
 FW_QCOM_SUBDIR = "msm8998/LENOVO/81F1"
 FW_QCOM_NAME = "lenovo-miix-630"
 WOA_SUBDIR = "Lenovo/Miix630"
