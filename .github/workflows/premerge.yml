@@ -1,25 +1,18 @@
 name: PR build
 
 on:
-  pull_request_target:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    uses: ./.github/workflows/build-template.yml
-    with:
-      host: debian-bookworm
-      images: initramfs-firmware-mega-image
-        initramfs-firmware-ecs-liva-qc710-image
-        initramfs-firmware-lenovo-miix-630-image
-        initramfs-firmware-lenovo-yoga-c630-image
-        initramfs-firmware-sc8180x-image
-
-      machines: qcom-armv8a qcom-armv7a
-      variants: >-
-        qcom-armv8a-glibc-yocto
-        qcom-armv8a-musl-yocto
-        qcom-armv7a-glibc-yocto
-      ref: refs/pull/${{github.event.pull_request.number}}/merge
-      branch: ${{github.base_ref}}
-      url: ${{github.server_url}}/${{github.repository}}
-    secrets: inherit
+  event-file:
+    name: Upload event file
+    runs-on: ubuntu-latest
+    steps:
+    - name: Upload
+      uses: actions/upload-artifact@v6
+      with:
+        name: Event File
+        path: ${{github.event_path}}
