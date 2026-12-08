@@ -24,6 +24,13 @@ revision: HEAD
 ```
 
 ```
+URI: https://github.com/qualcomm-linux/meta-qcom-3rdparty.git
+layers: meta
+branch: main
+revision: HEAD
+```
+
+```
 URI: https://github.com/openembedded/meta-openembedded.git
 layers: meta-oe
 branch: master
@@ -53,6 +60,7 @@ and dependencies:
 
 ```
 git clone https://github.com/qualcomm-linux/meta-qcom
+git clone https://github.com/qualcomm-linux/meta-qcom-3rdparty
 git clone https://github.com/openembedded/meta-openembedded
 ```
 
@@ -68,6 +76,7 @@ From within this folder, add all layers:
 ```
 bitbake-layers add-layer ../meta-openembedded/meta-oe
 bitbake-layers add-layer ../meta-qcom
+bitbake-layers add-layer ../meta-qcom-3rdparty
 bitbake-layers add-layer ../meta-qcom-extras
 ```
 

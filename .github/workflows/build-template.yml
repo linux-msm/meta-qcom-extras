@@ -35,6 +35,7 @@ env:
   META_OE_URL: https://github.com/openembedded/meta-openembedded
   META_YOCTO_URL: https://git.yoctoproject.org/meta-yocto
   QCOM_URL: https://github.com/qualcomm-linux/meta-qcom
+  QCOM_3RDPARTY_URL: https://github.com/qualcomm-linux/meta-qcom-3rdparty
   DISTRO: poky-altcfg
   TCLIBC: glibc musl
   KERNELS: yocto
@@ -53,6 +54,10 @@ jobs:
         python -m pip install --upgrade tuxsuite
     - name: Setup tux plan
       run: |
+        # meta-qcom-3rdparty uses main instead of master
+        qcom_3rdparty_branch="${{inputs.branch}}"
+        [ "${qcom_3rdparty_branch}" = "master" ] && qcom_3rdparty_branch="main"
+
         cat << EOF > plan.yaml
         name: CI for ${{github.repository}}
         description: ${{github.workflow}} - ${{github.ref}}
@@ -73,11 +78,13 @@ jobs:
                 url: $META_YOCTO_URL
               - branch: ${{inputs.branch}}
                 url: $QCOM_URL
+              - branch: ${qcom_3rdparty_branch}
+                url: $QCOM_3RDPARTY_URL
               - ${{inputs.ref_type}}: ${{inputs.ref}}
                 url: ${{inputs.url}}
           distro: $DISTRO
           bblayers_conf:
-            - BBLAYERS += '../$(echo ${{github.repository}} | cut -d'/' -f2) ../meta-openembedded/meta-oe ../meta-yocto/meta-poky ../meta-qcom'
+            - BBLAYERS += '../$(echo ${{github.repository}} | cut -d'/' -f2) ../meta-openembedded/meta-oe ../meta-yocto/meta-poky ../meta-qcom ../meta-qcom-3rdparty'
           artifacts: ["licenses"]
         EOF
 
