@@ -11,4 +11,6 @@ PACKAGE_INSTALL += " \
     packagegroup-sm8450-hdk-hexagon-dsp-binaries \
     packagegroup-sm8550-hdk-firmware \
     packagegroup-sm8550-hdk-hexagon-dsp-binaries \
+    packagegroup-sm8650-hdk-firmware \
+    packagegroup-sm8650-hdk-hexagon-dsp-binaries \
 "
