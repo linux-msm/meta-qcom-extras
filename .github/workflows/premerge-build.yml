@@ -1,0 +1,138 @@
+name: PR build (TuxSuite)
+
+run-name: "PR build: ${{github.event.workflow_run.display_title}}"
+
+on:
+  # Runs in the base repository context, so that the TuxSuite token is
+  # available for pull requests from forks. The pull request code is only
+  # built by TuxSuite, never checked out or executed here.
+  workflow_run:
+    workflows: ["PR build"]
+    types:
+      - completed
+
+concurrency:
+  group: premerge-${{github.event.workflow_run.head_repository.full_name}}-${{github.event.workflow_run.head_branch}}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-info:
+    name: Identify the pull request
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      number: ${{steps.pr.outputs.number}}
+      base_ref: ${{steps.pr.outputs.base_ref}}
+    steps:
+    - name: Download event file
+      uses: actions/download-artifact@v7
+      with:
+        name: Event File
+        run-id: ${{github.event.workflow_run.id}}
+        github-token: ${{github.token}}
+    - id: pr
+      name: Look up the pull request
+      env:
+        GH_TOKEN: ${{github.token}}
+        HEAD_SHA: ${{github.event.workflow_run.head_sha}}
+        REPO: ${{github.repository}}
+      run: |
+        # The event file comes from an unprivileged run, which a pull request
+        # can alter. Use it only for the PR number and take everything else
+        # from the API.
+        number=$(jq -r '.pull_request.number' event.json)
+        case "${number}" in
+          ''|*[!0-9]*)
+            echo "::error::Invalid pull request number '${number}'"
+            exit 1
+            ;;
+        esac
+
+        pr=$(gh api "repos/${REPO}/pulls/${number}")
+        head=$(echo "${pr}" | jq -r .head.sha)
+        if [ "${head}" != "${HEAD_SHA}" ] ; then
+          echo "::error::PR #${number} is at ${head}, not at the built ${HEAD_SHA}"
+          exit 1
+        fi
+
+        echo "number=${number}" >> "${GITHUB_OUTPUT}"
+        echo "base_ref=$(echo "${pr}" | jq -r .base.ref)" >> "${GITHUB_OUTPUT}"
+
+  status-pending:
+    name: Report pending status
+    needs: pr-info
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+    - name: Set the TuxSuite build status to pending
+      env:
+        GH_TOKEN: ${{github.token}}
+        REPO: ${{github.repository}}
+        SHA: ${{github.event.workflow_run.head_sha}}
+        URL: ${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}
+      run: |
+        gh api "repos/${REPO}/statuses/${SHA}" \
+          -f state=pending -f context="TuxSuite build" \
+          -f description="Build in progress" -f target_url="${URL}"
+
+  build:
+    needs: [pr-info, status-pending]
+    uses: ./.github/workflows/build-template.yml
+    with:
+      host: debian-bookworm
+      images: initramfs-firmware-mega-image
+        initramfs-firmware-ecs-liva-qc710-image
+        initramfs-firmware-lenovo-miix-630-image
+        initramfs-firmware-lenovo-yoga-c630-image
+        initramfs-firmware-sc8180x-image
+
+      machines: qcom-armv8a qcom-armv7a
+      variants: >-
+        qcom-armv8a-glibc-yocto
+        qcom-armv8a-musl-yocto
+        qcom-armv7a-glibc-yocto
+      ref: refs/pull/${{needs.pr-info.outputs.number}}/merge
+      branch: ${{needs.pr-info.outputs.base_ref}}
+      url: ${{github.server_url}}/${{github.repository}}
+    secrets: inherit
+
+  status-result:
+    name: Report build status
+    needs: [pr-info, build]
+    if: always() && needs.pr-info.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+    - name: Set the TuxSuite build status to the build result
+      env:
+        GH_TOKEN: ${{github.token}}
+        REPO: ${{github.repository}}
+        SHA: ${{github.event.workflow_run.head_sha}}
+        URL: ${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}
+        RESULT: ${{needs.build.result}}
+      run: |
+        case "${RESULT}" in
+          success)
+            state=success
+            description="Build succeeded"
+            ;;
+          failure)
+            state=failure
+            description="Build failed"
+            ;;
+          *)
+            state=error
+            description="Build ${RESULT}"
+            ;;
+        esac
+        gh api "repos/${REPO}/statuses/${SHA}" \
+          -f state="${state}" -f context="TuxSuite build" \
+          -f description="${description}" -f target_url="${URL}"
