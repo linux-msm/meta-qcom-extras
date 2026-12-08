@@ -5,4 +5,6 @@ PACKAGE_INSTALL += " \
     packagegroup-qar2130p-hexagon-dsp-binaries \
     packagegroup-sm8150-hdk-firmware \
     packagegroup-sm8150-hdk-hexagon-dsp-binaries \
+    packagegroup-sm8350-hdk-firmware \
+    packagegroup-sm8350-hdk-hexagon-dsp-binaries \
 "
